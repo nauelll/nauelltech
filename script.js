@@ -17,6 +17,123 @@ if (year) year.textContent = new Date().getFullYear();
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+function makeStandaloneLogoTexture(sourceImage) {
+  const sourceWidth = sourceImage.naturalWidth || sourceImage.width;
+  const sourceHeight = sourceImage.naturalHeight || sourceImage.height;
+  const sourceCanvas = document.createElement('canvas');
+  sourceCanvas.width = sourceWidth;
+  sourceCanvas.height = sourceHeight;
+  const sourceContext = sourceCanvas.getContext('2d', { willReadFrequently: true });
+  sourceContext.drawImage(sourceImage, 0, 0, sourceWidth, sourceHeight);
+  const pixels = sourceContext.getImageData(0, 0, sourceWidth, sourceHeight);
+  const data = pixels.data;
+  let minX = sourceWidth, minY = sourceHeight, maxX = 0, maxY = 0;
+
+  for (let y = 0; y < sourceHeight; y++) {
+    for (let x = 0; x < sourceWidth; x++) {
+      const index = (y * sourceWidth + x) * 4;
+      const r = data[index], g = data[index + 1], b = data[index + 2];
+      const strength = Math.max(r, g, b);
+      if (strength > 22) {
+        minX = Math.min(minX, x); minY = Math.min(minY, y);
+        maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
+      }
+      if (strength < 5) {
+        data[index + 3] = 0;
+        continue;
+      }
+      const opacity = THREE.MathUtils.clamp((strength - 5) / 100, 0, 1);
+      const normalize = 255 / Math.max(1, strength);
+      data[index] = Math.min(255, Math.round(r * normalize));
+      data[index + 1] = Math.min(255, Math.round(g * normalize));
+      data[index + 2] = Math.min(255, Math.round(b * normalize));
+      data[index + 3] = Math.round(opacity * 255);
+    }
+  }
+  sourceContext.putImageData(pixels, 0, 0);
+
+  if (maxX <= minX || maxY <= minY) {
+    const fallback = new THREE.CanvasTexture(sourceCanvas);
+    fallback.colorSpace = THREE.SRGBColorSpace;
+    return fallback;
+  }
+
+  const padding = Math.round(Math.max(maxX - minX, maxY - minY) * 0.055);
+  const left = Math.max(0, minX - padding);
+  const top = Math.max(0, minY - padding);
+  const right = Math.min(sourceWidth, maxX + padding + 1);
+  const bottom = Math.min(sourceHeight, maxY + padding + 1);
+  const outputCanvas = document.createElement('canvas');
+  outputCanvas.width = right - left;
+  outputCanvas.height = bottom - top;
+  outputCanvas.getContext('2d').drawImage(sourceCanvas, left, top, outputCanvas.width, outputCanvas.height, 0, 0, outputCanvas.width, outputCanvas.height);
+
+  const texture = new THREE.CanvasTexture(outputCanvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+function addExtrudedBrandMark(parent, texture, width, frontZ) {
+  const aspect = texture.image.width / texture.image.height;
+  const geometry = new THREE.PlaneGeometry(width, width / aspect);
+  for (let layer = 7; layer >= 1; layer--) {
+    const depth = new THREE.Mesh(
+      geometry,
+      new THREE.MeshBasicMaterial({
+        map: texture, color: 0x087cf4, transparent: true, opacity: 0.2,
+        side: THREE.DoubleSide, depthTest: false, depthWrite: false, toneMapped: false
+      })
+    );
+    depth.position.z = frontZ - layer * 0.012;
+    depth.renderOrder = 20 + (7 - layer);
+    parent.add(depth);
+  }
+  const face = new THREE.Mesh(
+    geometry,
+    new THREE.MeshBasicMaterial({
+      map: texture, transparent: true, opacity: 1,
+      side: THREE.DoubleSide, depthTest: false, depthWrite: false, toneMapped: false
+    })
+  );
+  face.position.z = frontZ;
+  face.renderOrder = 30;
+  parent.add(face);
+  return face;
+}
+
+
+const pageProgress = document.querySelector('.scroll-progress > span');
+let progressFrame = 0;
+const updatePageProgress = () => {
+  if (progressFrame) return;
+  progressFrame = requestAnimationFrame(() => {
+    progressFrame = 0;
+    const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const progress = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+    if (pageProgress) pageProgress.style.transform = `scaleX(${progress})`;
+  });
+};
+window.addEventListener('scroll', updatePageProgress, { passive: true });
+window.addEventListener('resize', updatePageProgress);
+updatePageProgress();
+
+if ('IntersectionObserver' in window && nav) {
+  const navLinks = [...nav.querySelectorAll('a[href^="#"]')];
+  const sections = [...document.querySelectorAll('main section[id]')];
+  const sectionObserver = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      navLinks.forEach(link => {
+        if (link.getAttribute('href') === `#${entry.target.id}`) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      });
+    });
+  }, { rootMargin: '-34% 0px -56% 0px', threshold: 0 });
+  sections.forEach(section => sectionObserver.observe(section));
+}
+
 // Scroll reveals with a graceful fallback.
 const revealTargets = document.querySelectorAll(
   '.hero-copy,.section-heading,.service-card,.showcase-copy,.abstract-card,.value-item,.process-step,.faq-list details,.cta-box'
@@ -65,7 +182,7 @@ if (canvas) {
     const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
     camera.position.set(0, 0, 8.4);
     const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.65));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.2;
@@ -163,13 +280,13 @@ if (canvas) {
     // Soft illuminated badge behind the actual brand artwork.
     const logoBadge = new THREE.Group();
     const badge = new THREE.Mesh(
-      new THREE.CircleGeometry(0.88, 64),
-      new THREE.MeshBasicMaterial({ color: 0x061b37, transparent: true, opacity: 0.82 })
+      new THREE.CircleGeometry(1.08, 72),
+      new THREE.MeshBasicMaterial({ color: 0x0b3c70, transparent: true, opacity: 0.26 })
     );
     badge.position.z = 1.47;
     logoBadge.add(badge);
     const badgeRing = new THREE.Mesh(
-      new THREE.TorusGeometry(0.91, 0.018, 10, 96),
+      new THREE.TorusGeometry(1.13, 0.018, 10, 120),
       new THREE.MeshBasicMaterial({ color: 0x9ceaff, transparent: true, opacity: 0.9 })
     );
     badgeRing.position.z = 1.5;
@@ -178,21 +295,9 @@ if (canvas) {
 
     const logoTextureLoader = new THREE.TextureLoader();
     logoTextureLoader.load('data:image/webp;base64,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', texture => {
-      texture.colorSpace = THREE.SRGBColorSpace;
-      const image = texture.image;
-      const aspect = image.width && image.height ? image.width / image.height : 2;
-      const width = aspect >= 1 ? 1.52 : 0.9;
-      const height = width / aspect;
-      const logo = new THREE.Mesh(
-        new THREE.PlaneGeometry(width, height),
-        new THREE.MeshBasicMaterial({
-          map: texture, transparent: true, opacity: 1,
-          side: THREE.DoubleSide, depthTest: false, depthWrite: false, toneMapped: false
-        })
-      );
-      logo.position.set(0, 0, 1.54);
-      logo.renderOrder = 5;
-      logoBadge.add(logo);
+      const markTexture = makeStandaloneLogoTexture(texture.image);
+      texture.dispose();
+      addExtrudedBrandMark(logoBadge, markTexture, 1.72, 1.61);
     }, undefined, error => console.warn('Logo 3D tidak dapat dimuat:', error));
 
     const starGeometry = new THREE.BufferGeometry();
@@ -247,7 +352,16 @@ if (canvas) {
     window.addEventListener('resize', resize);
 
     const clock = new THREE.Clock();
+    let heroInView = true;
+    if ('IntersectionObserver' in window) {
+      heroInView = false;
+      const heroVisibility = new IntersectionObserver(entries => {
+        heroInView = entries[0]?.isIntersecting ?? true;
+      }, { rootMargin: '120px' });
+      heroVisibility.observe(canvas);
+    }
     renderer.setAnimationLoop(() => {
+      if (document.visibilityState === 'hidden' || !heroInView) return;
       const t = clock.getElapsedTime();
       pointer.x += (target.x - pointer.x) * 0.045;
       pointer.y += (target.y - pointer.y) * 0.045;
@@ -287,7 +401,7 @@ if (showcaseCanvas) {
     const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 80);
     camera.position.set(0, 0, 7.4);
     const view = new THREE.WebGLRenderer({ canvas: showcaseCanvas, alpha: true, antialias: true });
-    view.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    view.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
     view.outputColorSpace = THREE.SRGBColorSpace;
     view.toneMapping = THREE.ACESFilmicToneMapping;
     view.toneMappingExposure = 1.25;
@@ -337,29 +451,22 @@ if (showcaseCanvas) {
 
     const emblem = new THREE.Group();
     const emblemDisk = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.66, 0.72, 0.16, 8, 1),
-      new THREE.MeshPhysicalMaterial({ color: 0x06172d, metalness: 0.8, roughness: 0.18, clearcoat: 1 })
+      new THREE.CircleGeometry(0.98, 72),
+      new THREE.MeshBasicMaterial({ color: 0x07315f, transparent: true, opacity: 0.18, depthWrite: false })
     );
-    emblemDisk.rotation.x = Math.PI / 2;
+    emblemDisk.position.z = 0.015;
     emblem.add(emblemDisk);
     const emblemRim = new THREE.Mesh(
-      new THREE.TorusGeometry(0.68, 0.025, 12, 8),
-      new THREE.MeshBasicMaterial({ color: 0xa4ecff })
+      new THREE.TorusGeometry(1.04, 0.018, 12, 120),
+      new THREE.MeshBasicMaterial({ color: 0xa4ecff, transparent: true, opacity: 0.88 })
     );
-    emblemRim.position.z = 0.1;
+    emblemRim.position.z = 0.06;
     emblem.add(emblemRim);
     const loader = new THREE.TextureLoader();
     loader.load('data:image/webp;base64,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', texture => {
-      texture.colorSpace = THREE.SRGBColorSpace;
-      const ratio = texture.image.width / texture.image.height;
-      const w = ratio >= 1 ? 1.02 : 0.62;
-      const logoMesh = new THREE.Mesh(
-        new THREE.PlaneGeometry(w, w / ratio),
-        new THREE.MeshBasicMaterial({ map: texture, transparent: true, side: THREE.DoubleSide, toneMapped: false, depthTest: false })
-      );
-      logoMesh.position.z = 0.14;
-      logoMesh.renderOrder = 4;
-      emblem.add(logoMesh);
+      const markTexture = makeStandaloneLogoTexture(texture.image);
+      texture.dispose();
+      addExtrudedBrandMark(emblem, markTexture, 1.56, 0.17);
     });
     object.add(emblem);
 
@@ -382,8 +489,8 @@ if (showcaseCanvas) {
     object.add(satellites);
 
     const dustGeo = new THREE.BufferGeometry();
-    const dustPositions = new Float32Array(550 * 3);
-    for (let i = 0; i < 550; i++) {
+    const dustPositions = new Float32Array(420 * 3);
+    for (let i = 0; i < 420; i++) {
       dustPositions[i * 3] = (Math.random() - 0.5) * 12;
       dustPositions[i * 3 + 1] = (Math.random() - 0.5) * 7;
       dustPositions[i * 3 + 2] = (Math.random() - 0.5) * 6 - 1;
@@ -417,7 +524,16 @@ if (showcaseCanvas) {
     resizeStage();
     window.addEventListener('resize', resizeStage);
     const stageClock = new THREE.Clock();
+    let showcaseInView = true;
+    if ('IntersectionObserver' in window) {
+      showcaseInView = false;
+      const showcaseVisibility = new IntersectionObserver(entries => {
+        showcaseInView = entries[0]?.isIntersecting ?? true;
+      }, { rootMargin: '120px' });
+      showcaseVisibility.observe(showcaseCanvas);
+    }
     view.setAnimationLoop(() => {
+      if (document.visibilityState === 'hidden' || !showcaseInView) return;
       const t = stageClock.getElapsedTime();
       pointer3D.x += (pointer3D.tx - pointer3D.x) * 0.045;
       pointer3D.y += (pointer3D.ty - pointer3D.y) * 0.045;
