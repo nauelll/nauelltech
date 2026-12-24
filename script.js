@@ -89,6 +89,44 @@ if (canvas) {
     );
     sculpture.add(core);
 
+    // Additional dimensional geometry: a luminous torus-knot core and floating crystal shards.
+    const knot = new THREE.Mesh(
+      new THREE.TorusKnotGeometry(0.72, 0.105, 180, 18, 2, 5),
+      new THREE.MeshPhysicalMaterial({
+        color: 0x9deaff, metalness: 0.72, roughness: 0.16,
+        clearcoat: 1, emissive: 0x087bd8, emissiveIntensity: 0.34
+      })
+    );
+    knot.scale.setScalar(1.12);
+    sculpture.add(knot);
+    const innerCore = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.48, 1),
+      new THREE.MeshPhysicalMaterial({
+        color: 0xeffaff, metalness: 0.35, roughness: 0.08,
+        transmission: 0.22, thickness: 0.8, emissive: 0x1d8bff, emissiveIntensity: 0.42
+      })
+    );
+    sculpture.add(innerCore);
+    const shardGroup = new THREE.Group();
+    const shardGeometry = new THREE.OctahedronGeometry(0.17, 0);
+    for (let i = 0; i < 14; i++) {
+      const shard = new THREE.Mesh(
+        shardGeometry,
+        new THREE.MeshStandardMaterial({
+          color: i % 2 ? 0x45baff : 0xd6f5ff,
+          metalness: 0.72, roughness: 0.18,
+          emissive: 0x07518c, emissiveIntensity: 0.25
+        })
+      );
+      const a = i / 14 * Math.PI * 2;
+      const r = 2.55 + (i % 3) * 0.18;
+      shard.position.set(Math.cos(a) * r, Math.sin(a * 2.1) * 1.1, Math.sin(a) * r * 0.42);
+      shard.rotation.set(a, a * 1.7, a * 0.6);
+      shard.scale.set(0.7 + (i % 3) * 0.2, 1.1, 0.55);
+      shardGroup.add(shard);
+    }
+    sculpture.add(shardGroup);
+
     const wire = new THREE.Mesh(
       new THREE.IcosahedronGeometry(1.39, 1),
       new THREE.MeshBasicMaterial({ color: 0x9adfff, wireframe: true, transparent: true, opacity: 0.34 })
@@ -215,9 +253,16 @@ if (canvas) {
       pointer.y += (target.y - pointer.y) * 0.045;
       const scrollEase = reduceMotion ? 0 : scrollProgress;
       if (!reduceMotion) {
-        sculpture.rotation.y = t * 0.12 + pointer.x * 0.2 + scrollEase * 1.15;
-        sculpture.rotation.x = Math.sin(t * 0.22) * 0.07 + pointer.y * 0.11 + scrollEase * 0.22;
-        sculpture.position.y = Math.sin(t * 0.55) * 0.055 + scrollEase * 0.18;
+        sculpture.rotation.y = t * 0.09 + pointer.x * 0.24 + scrollEase * 2.8;
+        sculpture.rotation.x = Math.sin(t * 0.22) * 0.08 + pointer.y * 0.16 + scrollEase * 0.65;
+        sculpture.rotation.z = Math.sin(t * 0.13) * 0.035 + scrollEase * 0.18;
+        sculpture.position.y = Math.sin(t * 0.55) * 0.07 + Math.sin(scrollEase * Math.PI) * 0.16;
+        sculpture.scale.setScalar(1 + Math.sin(scrollEase * Math.PI) * 0.11);
+        knot.rotation.x = t * 0.22 + pointer.y * 0.18;
+        knot.rotation.y = -t * 0.31 + pointer.x * 0.22 + scrollEase * 1.6;
+        innerCore.rotation.set(t * 0.18, t * 0.25, t * 0.12);
+        shardGroup.rotation.y = -t * 0.12 - scrollEase * 1.1;
+        shardGroup.rotation.x = Math.sin(t * 0.3) * 0.08;
         ringA.rotation.z = t * 0.1 + scrollEase * 1.4;
         ringB.rotation.x = 0.3 + t * 0.09 - scrollEase * 0.8;
         nodes.rotation.y = -t * 0.07;
@@ -229,5 +274,175 @@ if (canvas) {
   } catch (error) {
     console.error('3D hero tidak dapat dijalankan:', error);
     canvas.classList.add('scene-fallback');
+  }
+}
+
+
+// Immersive portfolio object: a second real-time 3D scene tied to its scroll position.
+const showcaseCanvas = document.getElementById('showcase-scene');
+if (showcaseCanvas) {
+  try {
+    const stage = new THREE.Scene();
+    stage.fog = new THREE.FogExp2(0x07172d, 0.075);
+    const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 80);
+    camera.position.set(0, 0, 7.4);
+    const view = new THREE.WebGLRenderer({ canvas: showcaseCanvas, alpha: true, antialias: true });
+    view.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    view.outputColorSpace = THREE.SRGBColorSpace;
+    view.toneMapping = THREE.ACESFilmicToneMapping;
+    view.toneMappingExposure = 1.25;
+    stage.add(new THREE.AmbientLight(0x8ccfff, 1.35));
+    const stageKey = new THREE.PointLight(0x3cbaff, 55, 20);
+    stageKey.position.set(3, 4, 5);
+    stage.add(stageKey);
+    const stageRim = new THREE.PointLight(0x275dff, 45, 18);
+    stageRim.position.set(-4, -2, -3);
+    stage.add(stageRim);
+
+    const object = new THREE.Group();
+    stage.add(object);
+    const shell = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(1.12, 2),
+      new THREE.MeshPhysicalMaterial({
+        color: 0x087cf4, metalness: 0.86, roughness: 0.14,
+        clearcoat: 1, clearcoatRoughness: 0.08, flatShading: true
+      })
+    );
+    object.add(shell);
+    const inner = new THREE.Mesh(
+      new THREE.DodecahedronGeometry(0.76, 1),
+      new THREE.MeshPhysicalMaterial({
+        color: 0x9deaff, metalness: 0.58, roughness: 0.1,
+        transmission: 0.12, thickness: 1.2, emissive: 0x087cf4, emissiveIntensity: 0.5
+      })
+    );
+    object.add(inner);
+    const torusKnot = new THREE.Mesh(
+      new THREE.TorusKnotGeometry(1.42, 0.035, 220, 16, 2, 5),
+      new THREE.MeshBasicMaterial({ color: 0x9deaff, transparent: true, opacity: 0.86 })
+    );
+    object.add(torusKnot);
+    const orbitOne = new THREE.Mesh(
+      new THREE.TorusGeometry(2.05, 0.018, 12, 180),
+      new THREE.MeshStandardMaterial({ color: 0x56c8ff, metalness: 0.9, roughness: 0.18, emissive: 0x0a5eaa, emissiveIntensity: 0.6 })
+    );
+    orbitOne.rotation.set(1.05, 0.2, -0.3);
+    object.add(orbitOne);
+    const orbitTwo = new THREE.Mesh(
+      new THREE.TorusGeometry(1.78, 0.012, 10, 160),
+      new THREE.MeshBasicMaterial({ color: 0x398dff, transparent: true, opacity: 0.75 })
+    );
+    orbitTwo.rotation.set(0.2, 1.1, 0.5);
+    object.add(orbitTwo);
+
+    const emblem = new THREE.Group();
+    const emblemDisk = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.66, 0.72, 0.16, 8, 1),
+      new THREE.MeshPhysicalMaterial({ color: 0x06172d, metalness: 0.8, roughness: 0.18, clearcoat: 1 })
+    );
+    emblemDisk.rotation.x = Math.PI / 2;
+    emblem.add(emblemDisk);
+    const emblemRim = new THREE.Mesh(
+      new THREE.TorusGeometry(0.68, 0.025, 12, 8),
+      new THREE.MeshBasicMaterial({ color: 0xa4ecff })
+    );
+    emblemRim.position.z = 0.1;
+    emblem.add(emblemRim);
+    const loader = new THREE.TextureLoader();
+    loader.load('assets/logo-nauell-tech.png', texture => {
+      texture.colorSpace = THREE.SRGBColorSpace;
+      const ratio = texture.image.width / texture.image.height;
+      const w = ratio >= 1 ? 1.02 : 0.62;
+      const logoMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(w, w / ratio),
+        new THREE.MeshBasicMaterial({ map: texture, transparent: true, side: THREE.DoubleSide, toneMapped: false, depthTest: false })
+      );
+      logoMesh.position.z = 0.14;
+      logoMesh.renderOrder = 4;
+      emblem.add(logoMesh);
+    });
+    object.add(emblem);
+
+    const satellites = new THREE.Group();
+    const crystalGeo = new THREE.OctahedronGeometry(0.13, 0);
+    for (let i = 0; i < 18; i++) {
+      const crystal = new THREE.Mesh(
+        crystalGeo,
+        new THREE.MeshStandardMaterial({
+          color: i % 2 ? 0x67d4ff : 0xe0f8ff,
+          metalness: 0.8, roughness: 0.16, emissive: 0x0a4d89, emissiveIntensity: 0.35
+        })
+      );
+      const a = i / 18 * Math.PI * 2;
+      const r = 2.35 + (i % 4) * 0.12;
+      crystal.position.set(Math.cos(a) * r, Math.sin(a * 1.7) * 0.9, Math.sin(a) * r * 0.42);
+      crystal.rotation.set(a, a * 2, a * 0.7);
+      satellites.add(crystal);
+    }
+    object.add(satellites);
+
+    const dustGeo = new THREE.BufferGeometry();
+    const dustPositions = new Float32Array(550 * 3);
+    for (let i = 0; i < 550; i++) {
+      dustPositions[i * 3] = (Math.random() - 0.5) * 12;
+      dustPositions[i * 3 + 1] = (Math.random() - 0.5) * 7;
+      dustPositions[i * 3 + 2] = (Math.random() - 0.5) * 6 - 1;
+    }
+    dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPositions, 3));
+    const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0x9bdcff, size: 0.018, transparent: true, opacity: 0.7 }));
+    stage.add(dust);
+
+    const pointer3D = { x: 0, y: 0, tx: 0, ty: 0 };
+    showcaseCanvas.addEventListener('pointermove', event => {
+      const rect = showcaseCanvas.getBoundingClientRect();
+      pointer3D.tx = ((event.clientX - rect.left) / rect.width - 0.5) * 2;
+      pointer3D.ty = ((event.clientY - rect.top) / rect.height - 0.5) * 2;
+    });
+    showcaseCanvas.addEventListener('pointerleave', () => { pointer3D.tx = 0; pointer3D.ty = 0; });
+
+    let sectionProgress = 0;
+    const updateSectionProgress = () => {
+      const rect = showcaseCanvas.getBoundingClientRect();
+      const travel = Math.max(1, window.innerHeight + rect.height);
+      sectionProgress = THREE.MathUtils.clamp((window.innerHeight - rect.top) / travel, 0, 1);
+    };
+    window.addEventListener('scroll', updateSectionProgress, { passive: true });
+    const resizeStage = () => {
+      const w = showcaseCanvas.clientWidth || 1;
+      const h = showcaseCanvas.clientHeight || 1;
+      view.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    };
+    resizeStage();
+    window.addEventListener('resize', resizeStage);
+    const stageClock = new THREE.Clock();
+    view.setAnimationLoop(() => {
+      const t = stageClock.getElapsedTime();
+      pointer3D.x += (pointer3D.tx - pointer3D.x) * 0.045;
+      pointer3D.y += (pointer3D.ty - pointer3D.y) * 0.045;
+      const p = reduceMotion ? 0.5 : sectionProgress;
+      object.rotation.y = t * 0.12 + pointer3D.x * 0.24 + p * Math.PI * 1.8;
+      object.rotation.x = Math.sin(t * 0.22) * 0.08 + pointer3D.y * 0.18 + (p - 0.5) * 0.5;
+      object.rotation.z = Math.sin(t * 0.16) * 0.05;
+      object.position.y = Math.sin(t * 0.65) * 0.08 + Math.sin(p * Math.PI) * 0.25;
+      object.scale.setScalar(0.88 + Math.sin(p * Math.PI) * 0.2);
+      inner.rotation.set(t * 0.17, -t * 0.2, t * 0.11);
+      torusKnot.rotation.x = t * 0.14 + p * 1.2;
+      torusKnot.rotation.y = -t * 0.2 + p * 1.5;
+      orbitOne.rotation.z = t * 0.1 + p * 2;
+      orbitTwo.rotation.x = 0.2 + t * 0.08 - p * 1.2;
+      emblem.rotation.z = Math.sin(t * 0.4) * 0.035;
+      satellites.rotation.y = -t * 0.09 - p;
+      dust.rotation.y = t * 0.008;
+      camera.position.x += (pointer3D.x * 0.38 - camera.position.x) * 0.025;
+      camera.position.y += (-pointer3D.y * 0.28 - camera.position.y) * 0.025;
+      camera.position.z = 7.4 - Math.sin(p * Math.PI) * 0.7;
+      camera.lookAt(0, 0, 0);
+      view.render(stage, camera);
+    });
+  } catch (error) {
+    console.error('Showcase 3D tidak dapat dijalankan:', error);
+    showcaseCanvas.classList.add('scene-fallback');
   }
 }
