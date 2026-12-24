@@ -174,6 +174,36 @@ if (window.matchMedia('(hover: hover) and (pointer: fine)').matches && !reduceMo
   });
 }
 
+// Magnetic interaction: subtle cursor-follow on primary actions only.
+const magneticQuery = '.button, .nav-cta, .floating-wa';
+const magneticTargets = document.querySelectorAll(magneticQuery);
+const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+if (finePointer && !reduceMotion) {
+  magneticTargets.forEach(element => {
+    element.classList.add('magnetic-target');
+    const strength = element.classList.contains('floating-wa') ? 10 : 7;
+
+    element.addEventListener('pointermove', event => {
+      if (event.pointerType === 'touch') return;
+      const rect = element.getBoundingClientRect();
+      const offsetX = (event.clientX - rect.left - rect.width / 2) / Math.max(rect.width / 2, 1);
+      const offsetY = (event.clientY - rect.top - rect.height / 2) / Math.max(rect.height / 2, 1);
+      element.style.setProperty('--magnetic-x', `${offsetX * strength}px`);
+      element.style.setProperty('--magnetic-y', `${offsetY * strength * 0.72}px`);
+      element.style.setProperty('--magnetic-scale', '1.025');
+    });
+
+    const resetMagnet = () => {
+      element.style.setProperty('--magnetic-x', '0px');
+      element.style.setProperty('--magnetic-y', '0px');
+      element.style.setProperty('--magnetic-scale', '1');
+    };
+    element.addEventListener('pointerleave', resetMagnet);
+    element.addEventListener('blur', resetMagnet);
+  });
+}
+
 // Interactive Three.js hero: the supplied standalone blue emblem is the centrepiece.
 const canvas = document.getElementById('tech-scene');
 if (canvas) {
