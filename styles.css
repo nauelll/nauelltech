@@ -72,3 +72,51 @@
 .portfolio-note{margin-top:18px}
 @media(max-width:700px){.showcase-3d{grid-template-columns:1fr;padding:32px 25px 12px;gap:0}.showcase-object{height:250px}.showcase-copy h3{font-size:39px}.portfolio-grid-abstract{grid-template-columns:1fr}.abstract-art{height:190px}}
 @media(prefers-reduced-motion:reduce){.showcase-halo,.showcase-ring,.showcase-cube,.visual-sphere{animation:none}}
+
+
+/* === NAUELL TECH / LOGO-LED MOTION EXPERIENCE === */
+:root{scroll-behavior:smooth}
+.reveal-up{opacity:0;transform:translate3d(0,34px,0) scale(.985);transition:opacity .85s cubic-bezier(.2,.7,.2,1),transform .85s cubic-bezier(.2,.7,.2,1);transition-delay:var(--reveal-delay,0ms);will-change:opacity,transform}
+.reveal-up.is-visible{opacity:1;transform:translate3d(0,0,0) scale(1)}
+.hero-copy.reveal-up{transition-delay:80ms}
+.hero-3d .scene-glow{background:radial-gradient(circle,#36baff52 0%,#087cf424 42%,transparent 72%);filter:blur(16px)}
+.hero-3d:after{border-color:#9bdcff28;box-shadow:0 0 70px #168bff12,inset 0 0 50px #168bff0a}
+#tech-scene{touch-action:pan-y}
+.scene-label-top,.scene-label-bottom,.scene-orbit-tag,.scene-caption{pointer-events:none}
+.showcase-3d{isolation:isolate;box-shadow:0 28px 70px #06152d20;transition:box-shadow .5s ease,transform .5s ease}
+.showcase-3d:after{content:"";position:absolute;inset:-35% auto -35% 48%;width:34%;background:linear-gradient(90deg,transparent,#80d8ff12,transparent);transform:skewX(-18deg);animation:showcaseSweep 8s ease-in-out infinite;pointer-events:none}
+.showcase-object{transform:translateZ(0);transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+.showcase-3d:hover .showcase-object{transform:translate3d(0,-7px,0) scale(1.035)}
+.showcase-cube{filter:drop-shadow(0 18px 24px #0005)}
+.showcase-ring{box-shadow:0 0 18px #45baff20}
+.abstract-art{isolation:isolate}
+.abstract-art:after{content:"";position:absolute;inset:0;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,50%),#ffffff65,transparent 38%);opacity:0;transition:opacity .35s ease;pointer-events:none;mix-blend-mode:screen}
+.abstract-card:hover .abstract-art:after{opacity:.8}
+.service-card,.abstract-card{--tilt-x:0deg;--tilt-y:0deg;transform-style:preserve-3d;transition:transform .45s cubic-bezier(.2,.7,.2,1),box-shadow .45s,border-color .45s}
+.service-card:hover,.abstract-card:hover{transform:perspective(900px) translateY(-8px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));box-shadow:0 25px 55px #0b2c501b;border-color:#b8d9f8}
+.service-art,.abstract-art{transform:translateZ(0)}
+.service-card h3,.abstract-card h3{transition:color .3s ease}
+.service-card:hover h3,.abstract-card:hover h3{color:#087cf4}
+.value-item{transition:padding .35s ease,border-color .35s ease}
+.value-item:hover{padding-left:10px;border-color:#58baff80}
+.value-item>b{transition:transform .3s ease}
+.value-item:hover>b{transform:translate(3px,-3px)}
+.process-step:before{content:"";position:absolute;left:0;top:-1px;width:0;height:2px;background:linear-gradient(90deg,#087cf4,#53caff);transition:width .55s ease}
+.process-step.is-visible:before{width:100%}
+.faq-list details{transition:padding .3s ease}
+.faq-list details[open]{padding-left:10px}
+.cta-box{isolation:isolate}
+.cta-orb{animation:ctaOrbit 16s linear infinite}
+@keyframes showcaseSweep{0%,18%{transform:translateX(-120%) skewX(-18deg);opacity:0}40%{opacity:1}72%,100%{transform:translateX(330%) skewX(-18deg);opacity:0}}
+@keyframes ctaOrbit{to{transform:rotate(360deg)}}
+@media(max-width:700px){
+  .reveal-up{transform:translate3d(0,22px,0) scale(.99)}
+  .showcase-3d{box-shadow:0 18px 42px #06152d1c}
+  .showcase-3d:after{width:55%;left:30%}
+  .service-card:hover,.abstract-card:hover{transform:translateY(-3px)}
+}
+@media(prefers-reduced-motion:reduce){
+  .reveal-up{opacity:1;transform:none;transition:none}
+  .showcase-3d:after,.cta-orb{animation:none}
+  .service-card,.abstract-card,.value-item,.process-step:before{transition:none}
+}
