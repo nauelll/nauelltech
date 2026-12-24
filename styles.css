@@ -387,3 +387,31 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #55
 .floating-wa:hover .wa-icon{transform:scale(1.08)}
 @media(max-width:760px){.wa-icon{width:24px;height:24px}}
 @media(prefers-reduced-motion:reduce){.wa-icon{transition:none}}
+
+
+/* Magnetic button interaction */
+.magnetic-target{
+  --magnetic-x:0px;
+  --magnetic-y:0px;
+  --magnetic-scale:1;
+  will-change:transform;
+  transform:translate3d(var(--magnetic-x),var(--magnetic-y),0) scale(var(--magnetic-scale));
+  transition:transform .24s cubic-bezier(.2,.75,.25,1),box-shadow .24s ease;
+}
+.magnetic-target:hover{
+  transform:translate3d(var(--magnetic-x),calc(var(--magnetic-y) - 2px),0) scale(var(--magnetic-scale));
+  transition-duration:.12s;
+}
+.floating-wa.magnetic-target:hover{
+  transform:translate3d(var(--magnetic-x),calc(var(--magnetic-y) - 3px),0) scale(var(--magnetic-scale));
+}
+.magnetic-target:active{
+  --magnetic-scale:.98;
+  transition-duration:.08s;
+}
+@media(hover:none),(pointer:coarse){
+  .magnetic-target{transform:none!important;transition:none!important;will-change:auto}
+}
+@media(prefers-reduced-motion:reduce){
+  .magnetic-target{transform:none!important;transition:none!important;will-change:auto}
+}
