@@ -27,3 +27,32 @@
   .portfolio-feature img{width:100%;height:auto;min-height:0;object-fit:contain;}
   .portfolio-card img,.portfolio-wide img{width:100%;height:auto;min-height:0;max-height:none;aspect-ratio:auto;object-fit:contain;}
 }
+
+
+/* === NAUELL TECH / INTERACTIVE 3D PORTFOLIO === */
+:root{--electric:#65c7ff;--deep:#050d1c}
+.hero{background:radial-gradient(ellipse at 78% 48%,#123d6b 0,transparent 39%),linear-gradient(135deg,#050d1c 0%,#071a33 58%,#09264a 100%);color:#fff;position:relative}
+.hero:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.16;background-image:linear-gradient(#8bcfff18 1px,transparent 1px),linear-gradient(90deg,#8bcfff18 1px,transparent 1px);background-size:48px 48px;mask-image:linear-gradient(90deg,transparent,#000)}
+.hero .eyebrow{color:#91b9dc}.hero h1{color:#f5f9ff}.hero-lead{color:#a9bdd4}.hero-note{color:#8ca8c7}.hero-bottom{color:#7392b4}.hero-bottom-line{background:#ffffff20}.hero .button-quiet{color:#c4d5e8}.hero .button-quiet:hover{color:#fff}
+.hero-3d{isolation:isolate;perspective:1000px;overflow:visible}
+.hero-3d .scene-glow{position:absolute;width:min(39vw,470px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#168bff38 0%,#168bff12 42%,transparent 70%);filter:blur(12px);z-index:-1}
+#tech-scene{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none}
+.scene-label,.scene-orbit-tag,.scene-caption{position:absolute;z-index:3;color:#d6eaff;font-size:8px;letter-spacing:.2em;font-weight:800}
+.scene-label-top{top:42px;left:6px;display:flex;align-items:center;gap:9px}
+.scene-live{width:6px;height:6px;background:#62d6ff;border-radius:50%;box-shadow:0 0 14px #62d6ff}
+.scene-label-bottom{bottom:57px;right:8px;color:#8eaccb}
+.scene-label-bottom i{font-style:normal;color:#53baff;padding:0 5px}
+.scene-orbit-tag{top:95px;right:8px;border:1px solid #9acfff50;padding:10px 12px;border-radius:3px;color:#7bcaff}
+.scene-caption{bottom:8px;left:0;right:0;display:flex;justify-content:space-between;color:#7d9cbd;font-size:7px}
+.hero-3d:after{content:"";position:absolute;inset:7% 4%;border:1px solid #8acaff18;border-radius:50%;transform:rotate(-24deg) scaleY(.42);pointer-events:none}
+.hero-3d .scene-glow{animation:glowPulse 5s ease-in-out infinite}
+@keyframes glowPulse{0%,100%{transform:scale(.92);opacity:.7}50%{transform:scale(1.12);opacity:1}}
+.section-heading h2{letter-spacing:-.07em}
+.service-card,.portfolio-card{transform-style:preserve-3d;will-change:transform}
+.service-card:hover{transform:translateY(-8px) rotateX(1deg) rotateY(-1deg)}
+.portfolio-card:hover{transform:translateY(-7px) rotateX(1deg)}
+.portfolio-feature{border:1px solid #dce7f3}
+.reveal-up{opacity:0;transform:translateY(28px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.7,.2,1)}
+.reveal-up.is-visible{opacity:1;transform:translateY(0)}
+@media(max-width:700px){.hero{background:radial-gradient(ellipse at 50% 68%,#123d6b 0,transparent 48%),linear-gradient(150deg,#050d1c,#09264a)}.hero-3d{height:340px;transform:none;margin:0 -8px}.scene-label-top{top:22px;left:12px}.scene-label-bottom{bottom:43px;right:12px}.scene-orbit-tag{top:57px;right:10px}.scene-caption{left:8px;right:8px}.hero-bottom{color:#8ca8c7}}
+@media(prefers-reduced-motion:reduce){.hero-3d .scene-glow{animation:none}.reveal-up{opacity:1;transform:none}}
