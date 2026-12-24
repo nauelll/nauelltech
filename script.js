@@ -592,3 +592,109 @@ if (showcaseCanvas) {
     showcaseCanvas.classList.add('scene-fallback');
   }
 }
+
+
+// Electric interaction layer: cursor lightning + touch shockwave.
+(() => {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const canvas = document.createElement('canvas');
+  canvas.className = 'electric-interaction';
+  canvas.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(canvas);
+  const ctx = canvas.getContext('2d', { alpha: true });
+  if (!ctx) { canvas.remove(); return; }
+
+  let width = 0, height = 0, dpr = 1, frame = 0;
+  let pointer = { x: -1000, y: -1000, active: false, down: false, type: 'mouse' };
+  const sparks = [];
+  const pulses = [];
+  const random = (min, max) => min + Math.random() * (max - min);
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 1.7);
+    width = window.innerWidth; height = window.innerHeight;
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    canvas.style.width = width + 'px'; canvas.style.height = height + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function spark(x, y, force = 1) {
+    const count = Math.round(random(2, 5) * force);
+    for (let i = 0; i < count; i++) {
+      const a = random(0, Math.PI * 2), speed = random(1.1, 4.8) * force;
+      sparks.push({ x, y, px: x, py: y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed,
+        life: random(14, 27), max: 27, size: random(.7, 1.8) });
+    }
+    if (sparks.length > 150) sparks.splice(0, sparks.length - 150);
+  }
+  function pulse(x, y, force = 1) {
+    pulses.push({ x, y, radius: 4, alpha: .9, force });
+    spark(x, y, 2.2 * force);
+  }
+  function onPointerMove(event) {
+    pointer.x = event.clientX; pointer.y = event.clientY;
+    pointer.type = event.pointerType || 'mouse';
+    pointer.active = true;
+    if (pointer.type === 'mouse' || pointer.down) spark(pointer.x, pointer.y, pointer.type === 'mouse' ? .48 : .28);
+  }
+  window.addEventListener('pointermove', onPointerMove, { passive: true });
+  window.addEventListener('pointerdown', event => {
+    pointer.down = true; pointer.x = event.clientX; pointer.y = event.clientY;
+    pointer.type = event.pointerType || 'mouse'; pointer.active = true;
+    pulse(pointer.x, pointer.y, pointer.type === 'touch' ? 1.25 : 1);
+  }, { passive: true });
+  window.addEventListener('pointerup', () => { pointer.down = false; }, { passive: true });
+  window.addEventListener('pointercancel', () => { pointer.down = false; }, { passive: true });
+  window.addEventListener('blur', () => { pointer.active = false; pointer.down = false; });
+  window.addEventListener('resize', resize, { passive: true });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) cancelAnimationFrame(frame); else frame = requestAnimationFrame(draw); });
+  resize();
+
+  function lightning(x1, y1, x2, y2, alpha = .8, segments = 7) {
+    const dx = x2 - x1, dy = y2 - y1, distance = Math.hypot(dx, dy);
+    if (distance < 2) return;
+    const nx = -dy / distance, ny = dx / distance;
+    const points = [{ x: x1, y: y1 }];
+    for (let i = 1; i < segments; i++) {
+      const t = i / segments, jitter = random(-Math.min(13, distance * .12), Math.min(13, distance * .12));
+      points.push({ x: x1 + dx * t + nx * jitter, y: y1 + dy * t + ny * jitter });
+    }
+    points.push({ x: x2, y: y2 });
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    ctx.beginPath(); points.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
+    ctx.strokeStyle = 'rgba(35,165,255,' + alpha * .32 + ')'; ctx.lineWidth = 7; ctx.shadowBlur = 18; ctx.shadowColor = '#159cff'; ctx.stroke();
+    ctx.strokeStyle = 'rgba(119,224,255,' + alpha + ')'; ctx.lineWidth = 1.35; ctx.shadowBlur = 9; ctx.stroke();
+    ctx.restore();
+  }
+  function draw() {
+    ctx.clearRect(0, 0, width, height);
+    if (pointer.active && pointer.type === 'mouse') {
+      const glow = ctx.createRadialGradient(pointer.x, pointer.y, 0, pointer.x, pointer.y, 58);
+      glow.addColorStop(0, 'rgba(52,180,255,.12)'); glow.addColorStop(1, 'rgba(52,180,255,0)');
+      ctx.fillStyle = glow; ctx.fillRect(pointer.x - 58, pointer.y - 58, 116, 116);
+      if (Math.random() > .32) lightning(pointer.x + random(-9, 9), pointer.y + random(-9, 9),
+        pointer.x + random(-26, 26), pointer.y + random(-26, 26), random(.28, .7), 5);
+    }
+    for (let i = pulses.length - 1; i >= 0; i--) {
+      const p = pulses[i]; p.radius += 4.2 * p.force; p.alpha *= .91;
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(91,211,255,' + p.alpha + ')'; ctx.lineWidth = 2.2; ctx.shadowBlur = 16; ctx.shadowColor = '#159cff'; ctx.stroke();
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.radius * .68, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(24,143,255,' + p.alpha * .5 + ')'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.restore();
+      if (p.alpha < .035 || p.radius > 115) pulses.splice(i, 1);
+    }
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const s = sparks[i]; s.px = s.x; s.py = s.y; s.x += s.vx; s.y += s.vy;
+      s.vx *= .94; s.vy *= .94; s.life--;
+      const alpha = Math.max(0, s.life / s.max);
+      lightning(s.px, s.py, s.x, s.y, alpha, 3);
+      ctx.fillStyle = 'rgba(170,239,255,' + alpha + ')';
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.size * alpha, 0, Math.PI * 2); ctx.fill();
+      if (s.life <= 0) sparks.splice(i, 1);
+    }
+    frame = requestAnimationFrame(draw);
+  }
+  frame = requestAnimationFrame(draw);
+})();
